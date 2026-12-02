@@ -20,8 +20,10 @@ jobs:
         include:
           - runner: macos-latest       # Apple Silicon (M1/M2/M3/M4)
             arch: arm64
+            label: Mac-M1-M2-M3-M4
           - runner: macos-15-intel     # Intel Macs
             arch: x64
+            label: Mac-Intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -40,7 +42,7 @@ jobs:
         run: |
           chmod +x build-mac.sh
           ./build-mac.sh
-          mv build/EasyNotes92-*.dmg "build/EasyNotes92-${VERSION}-macos-${{ matrix.arch }}.dmg"
+          mv build/EasyNotes92-*.dmg "build/EasyNotes92-${{ matrix.label }}.dmg"
 
       - name: Smoke test (start the app, take a screenshot)
         timeout-minutes: 3

@@ -8,8 +8,10 @@
 ## Download (macOS)
 
 Get the `.dmg` for your Mac from the [**Releases**](../../releases) page:
-- **Apple Silicon** (M1, M2, M3, M4): `EasyNotes92-…-macos-arm64.dmg`
-- **Intel Macs**: `EasyNotes92-…-macos-x64.dmg`
+- **Apple Silicon** (M1, M2, M3, M4): `EasyNotes92-Mac-M1-M2-M3-M4.dmg`
+- **Intel Macs**: `EasyNotes92-Mac-Intel.dmg`
+
+Not sure which Mac you have? Apple menu → **About This Mac**: "Chip: Apple M…" means Apple Silicon, "Processor: Intel" means Intel.
 
 Open the `.dmg` and drag **EasyNotes92** into **Applications**.
 
