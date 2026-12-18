@@ -317,9 +317,12 @@ public final class AppFrame extends JFrame implements NoteEditor.Host {
 
         // row 2: path + search (the two long bars of the drawing)
         pathPill.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        pathPill.setToolTipText("Ouvrir le dossier du fichier");
+        pathPill.setToolTipText("Clic : renommer le fichier · Clic droit (ou ⌃clic) : afficher dans le Finder");
         pathPill.addMouseListener(new MouseAdapter() {
-            @Override public void mouseClicked(MouseEvent e) { openContainingFolder(); }
+            @Override public void mouseClicked(MouseEvent e) {
+                if (javax.swing.SwingUtilities.isRightMouseButton(e) || e.isControlDown()) openContainingFolder();
+                else renameFile();
+            }
         });
         search.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, Platform.label("Rechercher dans la note…  (Ctrl+F)"));
         search.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON, new Glyph(Glyph.Kind.SEARCH, 15));
@@ -1077,6 +1080,56 @@ public final class AppFrame extends JFrame implements NoteEditor.Host {
         }
     }
 
+    /** Click on the path bar: rename the file on disk (an unsaved note gets Save As instead). */
+    private void renameFile() {
+        DocTab t = current;
+        NoteEditor ed = editor();
+        if (t == null || ed == null) return;
+        if (ed.file == null) {
+            save(t);
+            return;
+        }
+        File old = ed.file;
+        Object answer = JOptionPane.showInputDialog(this, "Nouveau nom :", "Renommer " + old.getName(),
+                JOptionPane.PLAIN_MESSAGE, null, null, old.getName());
+        if (answer != null) rename(answer.toString());
+    }
+
+    /** Renames the current tab's file on disk to this name; false (with a message) when it can't. */
+    boolean rename(String newName) {
+        NoteEditor ed = editor();
+        File old = ed.file;
+        String name = newName.strip();
+        if (name.isEmpty() || name.equals(old.getName())) return false;
+        if (name.matches(".*[\\\\/:*?\"<>|].*")) {
+            error("Un nom de fichier ne peut pas contenir \\ / : * ? \" < > |");
+            return false;
+        }
+        int dot = old.getName().lastIndexOf('.');
+        if (!name.contains(".") && dot > 0) name += old.getName().substring(dot);   // keep .txt / .rtf
+        File to = new File(old.getParentFile(), name);
+        if (to.exists() && !to.getName().equalsIgnoreCase(old.getName())) {
+            error(name + " existe déjà dans ce dossier.");
+            return false;
+        }
+        if (!old.renameTo(to)) {   // renameTo (not Files.move) so a case-only rename works on Windows
+            error("Impossible de renommer " + old.getName() + ".\nLe fichier est peut-être ouvert dans un autre programme.");
+            return false;
+        }
+        ed.file = to;
+        settings.rememberLanguage(to, ed.language, ed.noteMode);
+        settings.rememberCode(to, ed.codeRanges());
+        settings.addRecent(to);
+        settings.save();
+        saveSession();
+        strip.revalidate();
+        strip.repaint();
+        updateTitle();
+        updatePath();
+        updateStatus();
+        return true;
+    }
+
     private void openContainingFolder() {
         NoteEditor ed = editor();
         if (ed == null || ed.file == null) return;
@@ -1431,6 +1484,8 @@ public final class AppFrame extends JFrame implements NoteEditor.Host {
                 row("Alt+↓ / ↑", "déplacer la ligne"),
                 row("Coller du code (Ctrl+V)", "bloc de code coloré automatique"),
                 row("Ctrl+Shift+K", "bloc de code on/off · Entrée sur une ligne vide = sortir"),
+                row("Sélection + Shift+\\", "force la sélection en bloc de code (ou la remet en texte)"),
+                row("Clic sur le chemin", "renommer le fichier · clic droit = ouvrir le dossier"),
                 row("Ctrl+B / I / U", "gras / italique / souligné"), row("Ctrl+Shift+C", "couleur du texte"),
                 row("Glisser un dossier sur la fenêtre", "ouvre toutes ses notes, chacune avec son langage"),
                 row("Ctrl+N  /  Ctrl+W", "nouvel onglet / fermer l'onglet"), row("Ctrl+Tab", "onglet suivant"),
