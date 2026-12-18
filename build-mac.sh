@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 NAME=EasyNotes92
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.1.0}"
 CP="lib/flatlaf-3.7.1.jar:lib/flatlaf-intellij-themes-3.7.1.jar"
 
 echo "1/4 Compiling..."
