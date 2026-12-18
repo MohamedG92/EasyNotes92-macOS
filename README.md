@@ -21,6 +21,13 @@ says it "cannot verify the developer". Open it once like this:
 2. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to EasyNotes92.
 3. Confirm. From then on it opens normally.
 
+If macOS says EasyNotes92 **"is damaged and can't be opened"** (or there is no **Open Anyway** button), open
+**Terminal** and run this once, then open the app again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/EasyNotes92.app
+```
+
 ## Mac shortcuts
 
 | Windows | macOS | Does |
