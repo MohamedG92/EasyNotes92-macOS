@@ -38,7 +38,7 @@ final class TabStrip extends JPanel {
 
     private static final long serialVersionUID = 1L;
     static final int HEIGHT = 42;
-    private static final int MAX_W = 230, MIN_W = 96, GAP = 2;
+    private static final int MAX_W = 230, MIN_W = 96, TINY_W = 64, GAP = 2;
 
     interface Model {
         String title(Object tab);
@@ -96,7 +96,9 @@ final class TabStrip extends JPanel {
         int plusW = 36;
         int avail = Math.max(0, getWidth() - plusW - 8);
         int x = 0;
-        int each = n == 0 ? 0 : Math.max(MIN_W, Math.min(MAX_W, (avail - GAP * n) / n));
+        int fit = n == 0 ? 0 : (avail - GAP * n) / n;
+        // narrow window: tabs shrink below MIN_W instead of sliding under the + button
+        int each = n == 0 ? 0 : Math.max(Math.min(MIN_W, Math.max(TINY_W, fit)), Math.min(MAX_W, fit));
         for (Chip c : chips) {
             int w = Math.min(each, c.naturalWidth());
             w = Math.max(Math.min(each, MIN_W), w);
