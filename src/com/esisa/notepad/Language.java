@@ -40,7 +40,13 @@ enum Language {
             "grid", "margin", "padding", "border", "color", "background"),
     SQL("SQL", "sql", "sql",
             "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "DELETE", "CREATE", "TABLE",
-            "PRIMARY", "FOREIGN", "REFERENCES", "JOIN", "INNER", "LEFT", "GROUP", "ORDER", "HAVING", "COUNT", "DISTINCT"),
+            "PRIMARY", "FOREIGN", "REFERENCES", "JOIN", "INNER", "LEFT", "GROUP", "ORDER", "HAVING", "COUNT", "DISTINCT",
+            "RIGHT", "OUTER", "FULL", "ON", "AS", "BY", "AND", "OR", "NOT", "NULL", "IN", "IS", "LIKE", "BETWEEN", "EXISTS",
+            "SET", "ALTER", "DROP", "ADD", "COLUMN", "CONSTRAINT", "KEY", "UNIQUE", "DEFAULT", "CHECK", "INDEX", "VIEW",
+            "DATABASE", "USE", "UNION", "ALL", "LIMIT", "TOP", "ASC", "DESC", "CASE", "WHEN", "THEN", "ELSE", "END",
+            "SUM", "AVG", "MIN", "MAX", "INT", "INTEGER", "VARCHAR", "CHAR", "TEXT", "DATE", "DATETIME", "DECIMAL",
+            "FLOAT", "BOOLEAN", "AUTO_INCREMENT", "IDENTITY", "PROCEDURE", "FUNCTION", "TRIGGER", "BEGIN", "COMMIT",
+            "ROLLBACK", "GRANT", "REVOKE", "TRUNCATE", "CASCADE"),
     LINUX("Linux", "sh", "linux",
             "sudo", "chmod", "chown", "grep", "echo", "mkdir", "touch", "apt", "systemctl", "service", "cat",
             "less", "tail", "head", "find", "export", "bash", "ssh");
@@ -78,6 +84,15 @@ enum Language {
             case LINUX -> new String[] {"sudo ", "apt ", "chmod", "ls -", "ubuntu", "bash", "grep ", "cd /"};
             default -> new String[0];
         };
+    }
+
+    private static final java.util.regex.Pattern SQL_CODE = java.util.regex.Pattern.compile(
+            "(?i)\\b(select\\s.+?\\sfrom|insert\\s+into|update\\s+\\w+\\s+set|delete\\s+from|create\\s+(table|database|view|index)"
+            + "|alter\\s+table|drop\\s+(table|database|view)|inner\\s+join|primary\\s+key)\\b", java.util.regex.Pattern.DOTALL);
+
+    /** Is this piece of code SQL? (a SQL query inside a Java or C# note still gets SQL colours) */
+    static boolean looksLikeSql(String code) {
+        return SQL_CODE.matcher(code).find();
     }
 
     /** Guesses the language from what the note talks about (used when the file name doesn't say). TEXT if unsure. */

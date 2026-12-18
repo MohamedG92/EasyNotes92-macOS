@@ -146,7 +146,7 @@ final class CodeColors {
 
     private static boolean isLangKeyword(String w, Language lang) {
         if (lang == null) return false;
-        for (String k : lang.keywords) if (k.equals(w)) return true;
+        for (String k : lang.keywords) if (lang == Language.SQL ? k.equalsIgnoreCase(w) : k.equals(w)) return true;
         return false;
     }
 
@@ -176,8 +176,8 @@ final class CodeColors {
                 return;
             }
             boolean code = ed.isCode(para);
-            // ordinary lines: only in prise-de-note mode, never over a colour you picked yourself, never on ===== / ***** lines
-            if (!code && (!ed.noteMode || getElement().getAttributes().isDefined(javax.swing.text.StyleConstants.Foreground))) {
+            // ordinary lines (plain text files too): never over a colour you picked yourself, never on ===== / ***** lines
+            if (!code && getElement().getAttributes().isDefined(javax.swing.text.StyleConstants.Foreground)) {
                 super.paint(g, a);
                 return;
             }
@@ -189,7 +189,7 @@ final class CodeColors {
                     super.paint(g, a);
                     return;
                 }
-                Tok[] toks = code ? classify(line, ed.language) : classifyNote(line);
+                Tok[] toks = code ? classify(line, ed.codeLanguage(para)) : classifyNote(line);
                 int p0 = getStartOffset(), p1 = Math.min(getEndOffset(), pe);
                 checkPainter();
                 GlyphPainter painter = getGlyphPainter();

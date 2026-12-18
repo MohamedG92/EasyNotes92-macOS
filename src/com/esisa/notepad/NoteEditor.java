@@ -100,6 +100,8 @@ final class NoteEditor extends JTextPane {
             + "|#include|#define|return|if|else|elif|for|foreach|while|switch|case|try|catch|except|var|let|const"
             + "|function|using|namespace|int|void|double|float|char|bool|boolean|String|string|System\\.|Console\\."
             + "|console\\.|print|printf|cout|std::|SELECT|INSERT|UPDATE|CREATE|sudo|cd|ls|git|npm|pip)\\b"
+            + "|^\\s*(FROM|WHERE|JOIN|INNER|LEFT|RIGHT|GROUP BY|ORDER BY|HAVING|VALUES|SET|ALTER|DROP|DELETE|INTO|UNION"
+            + "|select|insert|update|delete|create|alter|drop)\\b"
             + "|=>|->|::|\\(\\)|==|!=|\\+\\+|&&|\\|\\||</?[a-zA-Z][\\w-]*[ >/]|^\\s*(//|#|/\\*|\\*)");
 
     final transient Host host;
@@ -334,7 +336,8 @@ final class NoteEditor extends JTextPane {
                 g.fill(new java.awt.geom.RoundRectangle2D.Double(x, y, w, h, 14, 14));
                 g.setColor(Ui.alpha(p.code(), 190));
                 g.fill(new java.awt.geom.RoundRectangle2D.Double(x, y + 4, 3, h - 8, 3, 3));
-                String label = noteMode && language != Language.TEXT ? language.label.toLowerCase(Locale.ROOT) : "code";
+                Language lang = codeLanguage(root.getElement(i));
+                String label = lang != Language.TEXT ? lang.label.toLowerCase(Locale.ROOT) : "code";
                 g.setFont(Ui.ui(10.5f, Font.BOLD));
                 g.setColor(Ui.alpha(p.code(), 150));
                 g.drawString(label, (float) (x + w - 12 - g.getFontMetrics().stringWidth(label)), (float) (y + 15));
@@ -628,6 +631,21 @@ final class NoteEditor extends JTextPane {
         return parent instanceof Style s ? s.getName() : null;
     }
 
+    /** Language of the code block holding this line: SQL when the block is SQL, else the note's language. */
+    Language codeLanguage(Element paragraph) {
+        Element root = doc.getDefaultRootElement();
+        int i = root.getElementIndex(paragraph.getStartOffset()), j = i;
+        while (i > 0 && isCode(root.getElement(i - 1))) i--;
+        while (j + 1 < root.getElementCount() && isCode(root.getElement(j + 1))) j++;
+        int a = root.getElement(i).getStartOffset(), b = Math.min(root.getElement(j).getEndOffset() - 1, doc.getLength());
+        try {
+            if (Language.looksLikeSql(doc.getText(a, b - a))) return Language.SQL;
+        } catch (BadLocationException ignored) {
+            // fall back to the note's language
+        }
+        return noteMode ? language : Language.TEXT;
+    }
+
     boolean isCode(Element paragraph) {
         return CODE_STYLE.equals(styleName(paragraph));
     }
@@ -700,8 +718,51 @@ final class NoteEditor extends JTextPane {
             if (!isCode(root.getElement(i))) { allCode = false; break; }
         }
         boolean on = !allCode;
-        int from = s, to = e;
-        inOneUndo(() -> setCode(from, to, on));
+        int from = root.getElement(root.getElementIndex(s)).getStartOffset();
+        int to = Math.min(root.getElement(root.getElementIndex(e)).getEndOffset() - 1, doc.getLength());
+        boolean hadSelection = getSelectionStart() != getSelectionEnd();
+        inOneUndo(() -> {
+            int end = to;
+            if (on) {
+                try {   // tidy the indentation the IDE left behind, like a paste does
+                    String old = doc.getText(from, to - from), tidy = dedent(old);
+                    if (!tidy.equals(old)) {
+                        doc.remove(from, to - from);
+                        doc.insertString(from, tidy, null);
+                        end = from + tidy.length();
+                    }
+                } catch (BadLocationException ex) {
+                    throw new IllegalStateException(ex);
+                }
+            }
+            setCode(from, end, on);
+            if (hadSelection) select(from, end);   // still selected: Shift+\ again turns it back
+        });
+    }
+
+    /**
+     * Code copied from an IDE usually starts mid-line: the first line has no indent, the others keep the whole
+     * IDE indentation. Tabs become 4 spaces, the common indent of the other lines is removed, trailing spaces go.
+     */
+    static String dedent(String text) {
+        String[] lines = text.replace("\t", "    ").split("\n", -1);
+        boolean firstCut = lines.length > 1 && !lines[0].isBlank() && !Character.isWhitespace(lines[0].charAt(0));
+        int min = Integer.MAX_VALUE;
+        for (int i = firstCut ? 1 : 0; i < lines.length; i++) {
+            if (lines[i].isBlank()) continue;
+            int k = 0;
+            while (lines[i].charAt(k) == ' ') k++;
+            min = Math.min(min, k);
+        }
+        if (min == Integer.MAX_VALUE) min = 0;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            String l = lines[i].stripTrailing();
+            if (!(firstCut && i == 0)) l = l.length() >= min ? l.substring(min) : "";
+            if (i > 0) sb.append('\n');
+            sb.append(l);
+        }
+        return sb.toString();
     }
 
     /** Paste from an IDE: the code gets its own lines, styled as a code block; typing continues on a normal line after it. */
@@ -717,7 +778,7 @@ final class NoteEditor extends JTextPane {
                     s++;
                 }
                 boolean endedWithNewline = text.endsWith("\n");
-                String body = endedWithNewline ? text.substring(0, text.length() - 1) : text;
+                String body = dedent(endedWithNewline ? text.substring(0, text.length() - 1) : text);
                 doc.insertString(s, body, null);
                 int end = s + body.length();
                 setCode(s, end, true);

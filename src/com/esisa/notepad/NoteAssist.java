@@ -123,6 +123,11 @@ final class NoteAssist {
     private void install() {
         ed.addKeyListener(new KeyAdapter() {
             @Override public void keyTyped(KeyEvent e) {
+                if (e.getKeyChar() == '|' && ed.getSelectionStart() != ed.getSelectionEnd()) {
+                    e.consume();             // select + Shift+\ = make it a code block (or back to normal text)
+                    ed.toggleCodeBlock();
+                    return;
+                }
                 typing = true;                       // set before the editor inserts the character
                 SwingUtilities.invokeLater(() -> typing = false);
             }
